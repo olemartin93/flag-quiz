@@ -10,6 +10,8 @@ An installable, offline-ready flag quiz (PWA) built with React, strict TypeScrip
 - **Game modes**: Classic, Reverse (name → flag), Capitals, Expert (type the name, typo-tolerant), Time Attack (60s), Survival (3 lives, gets harder)
 - **Practice weak flags**, built from your own mistakes
 - **Flag Atlas** with search, capitals and per-flag mastery
+- **World map**: pan and pinch-zoom, tap a country to see its flag and capital, flags drawn on the map, colour by continent or by your progress, and a **Find it** mode where you place a flag on the map
+- **Historical flags**: 28 flags of countries, empires and unions that are gone or changed their flag (Soviet Union, Yugoslavia, Norway's union mark, Ottoman Empire…), with stories, a timeline, the countries that cover the land today (shown on the map) and a quiz
 - **Levels, stats and 24 achievements**
 - Sneaky look-alike wrong answers (Chad vs Romania, Indonesia vs Monaco…)
 - 50/50 hints, sound effects, vibration, dark mode, keyboard shortcuts (1–4, H)
@@ -25,7 +27,9 @@ npm run build      # production build + service worker in dist/
 npm run preview
 ```
 
-Flag artwork comes from [flag-icons](https://github.com/lipis/flag-icons) (MIT).
+Flag artwork comes from [flag-icons](https://github.com/lipis/flag-icons) (MIT). Historical flags are drawn by hand as SVG in `src/components/HistoricalFlag.tsx` and simplified in places (e.g. emblems).
+
+Map geometry is [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth, public domain), drawn with `d3-geo`. Country centres and areas in `src/data/geo.ts` come from [world-countries](https://github.com/mledoze/countries) (ODbL).
 
 ## Deploying to GitHub Pages
 

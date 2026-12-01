@@ -5,28 +5,10 @@ import { CONTINENTS, COUNTRIES, type Continent, type Country } from '../data/cou
 import { normalize } from '../lib/match'
 import { DIFFICULTY_LABEL } from '../lib/modes'
 import { BASE_POINTS } from '../lib/scoring'
-import { useAppState, type FlagStat } from '../lib/store'
+import { MASTERY_DOT, MASTERY_LABEL, mastery, type Mastery } from '../lib/mastery'
+import { useAppState } from '../lib/store'
 
-type Mastery = 'new' | 'learning' | 'known' | 'mastered'
-
-function mastery(stat: FlagStat | undefined): Mastery {
-  if (!stat || stat.seen === 0) return 'new'
-  const ratio = stat.correct / stat.seen
-  if (stat.correct >= 3 && ratio >= 0.8) return 'mastered'
-  if (stat.correct >= 1 && ratio >= 0.5) return 'known'
-  return 'learning'
-}
-
-const MASTERY_DOT: Record<Mastery, string> = {
-  new: 'bg-slate-300 dark:bg-slate-600',
-  learning: 'bg-rose-500',
-  known: 'bg-amber-400',
-  mastered: 'bg-emerald-500',
-}
-
-const MASTERY_LABEL: Record<Mastery, string> = { new: 'Not seen', learning: 'Learning', known: 'Known', mastered: 'Mastered' }
-
-export function Learn() {
+export function Learn({ onShowOnMap }: { readonly onShowOnMap: (country: Country) => void }) {
   const flagStats = useAppState((s) => s.flagStats)
   const [query, setQuery] = useState('')
   const [continent, setContinent] = useState<Continent | 'all'>('all')
@@ -124,9 +106,21 @@ export function Learn() {
               }
             />
           </div>
-          <button type="button" onClick={() => setSelected(null)} className="mt-4 w-full rounded-xl bg-indigo-600 py-3 font-bold text-white">
-            Close
-          </button>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onShowOnMap(selected)
+                setSelected(null)
+              }}
+              className="rounded-xl bg-amber-500 py-3 font-bold text-white active:scale-95"
+            >
+              📍 Show on map
+            </button>
+            <button type="button" onClick={() => setSelected(null)} className="rounded-xl bg-indigo-600 py-3 font-bold text-white">
+              Close
+            </button>
+          </div>
         </Modal>
       )}
     </div>

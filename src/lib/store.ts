@@ -55,6 +55,8 @@ export interface AppState {
   readonly daily: Readonly<Record<string, GameSummary>>
   readonly achievements: Readonly<Record<string, number>>
   readonly history: readonly GameSummary[]
+  /** Best run in the historical flags quiz. */
+  readonly historyQuizBest: number
   readonly settings: Settings
 }
 
@@ -72,6 +74,7 @@ export const initialState: AppState = {
   daily: {},
   achievements: {},
   history: [],
+  historyQuizBest: 0,
   settings: { sound: true, haptics: true, theme: 'system', continents: [...CONTINENTS], difficulty: 'all' },
 }
 
