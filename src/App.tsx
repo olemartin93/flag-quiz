@@ -1,16 +1,22 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { UpdatePrompt } from './components/PwaPrompts'
 import { useAppState } from './lib/store'
 import type { QuizResult, QuizSetup } from './lib/useQuiz'
 import { Awards } from './screens/Awards'
+import { History } from './screens/History'
 import { Home } from './screens/Home'
 import { Learn } from './screens/Learn'
 import { Quiz } from './screens/Quiz'
 import { Results } from './screens/Results'
 import { Settings } from './screens/Settings'
 import { Stats } from './screens/Stats'
+import type { MapHighlight } from './screens/MapScreen'
 
-type Tab = 'play' | 'learn' | 'stats' | 'awards' | 'settings'
+// The map and its geography data are big, so they load only when the Map tab is opened.
+const MapScreen = lazy(() => import('./screens/MapScreen').then((m) => ({ default: m.MapScreen })))
+
+type Tab = 'play' | 'learn' | 'map' | 'history' | 'stats' | 'settings'
 
 type Screen =
   | { readonly name: 'tab'; readonly tab: Tab }
@@ -19,9 +25,10 @@ type Screen =
 
 const TABS: readonly { id: Tab; label: string; icon: string }[] = [
   { id: 'play', label: 'Play', icon: '🎮' },
-  { id: 'learn', label: 'Atlas', icon: '🗺️' },
+  { id: 'learn', label: 'Atlas', icon: '📖' },
+  { id: 'map', label: 'Map', icon: '🗺️' },
+  { id: 'history', label: 'History', icon: '📜' },
   { id: 'stats', label: 'Stats', icon: '📊' },
-  { id: 'awards', label: 'Awards', icon: '🏅' },
   { id: 'settings', label: 'Settings', icon: '⚙️' },
 ]
 
@@ -40,11 +47,52 @@ function useTheme() {
   }, [theme])
 }
 
+function StatsAndAwards() {
+  const [view, setView] = useState<'stats' | 'awards'>('stats')
+  const segment = (on: boolean) =>
+    `rounded-xl py-2 text-sm font-bold transition ${on ? 'bg-white shadow dark:bg-slate-950' : 'text-slate-600 dark:text-slate-400'}`
+  return (
+    <div className="pt-2">
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-200 p-1 dark:bg-slate-800">
+        <button type="button" className={segment(view === 'stats')} onClick={() => setView('stats')}>
+          📊 Stats
+        </button>
+        <button type="button" className={segment(view === 'awards')} onClick={() => setView('awards')}>
+          🏅 Awards
+        </button>
+      </div>
+      {view === 'stats' ? <Stats /> : <Awards />}
+    </div>
+  )
+}
+
+function Loading() {
+  return <div className="flex h-[60dvh] items-center justify-center text-slate-400">Loading map…</div>
+}
+
 export default function App() {
+  return (
+    <ErrorBoundary>
+      <AppShell />
+    </ErrorBoundary>
+  )
+}
+
+function AppShell() {
   useTheme()
   const [screen, setScreen] = useState<Screen>({ name: 'tab', tab: 'play' })
+  const [highlight, setHighlight] = useState<MapHighlight | null>(null)
 
-  useEffect(() => window.scrollTo({ top: 0 }), [screen.name, screen.name === 'tab' ? screen.tab : null])
+  const showOnMap = (title: string, codes: readonly string[]) => {
+    setHighlight({ title, codes, key: Date.now() })
+    setScreen({ name: 'tab', tab: 'map' })
+  }
+
+  // Braces matter: newer Chrome (Android first) returns a Promise from scrollTo, and
+  // React would then try to call that Promise as the effect's cleanup and crash.
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [screen.name, screen.name === 'tab' ? screen.tab : null])
 
   const start = (setup: QuizSetup) => setScreen({ name: 'quiz', setup, run: Date.now() })
   const home = () => setScreen({ name: 'tab', tab: 'play' })
@@ -68,22 +116,31 @@ export default function App() {
         <>
           <main className="pt-[max(0.75rem,env(safe-area-inset-top))] pb-28">
             {screen.tab === 'play' && <Home onStart={start} />}
-            {screen.tab === 'learn' && <Learn />}
-            {screen.tab === 'stats' && <Stats />}
-            {screen.tab === 'awards' && <Awards />}
+            {screen.tab === 'learn' && <Learn onShowOnMap={(c) => showOnMap(c.name, [c.code])} />}
+            {screen.tab === 'map' && (
+              <Suspense fallback={<Loading />}>
+                <MapScreen key={highlight?.key ?? 0} highlight={highlight} onClearHighlight={() => setHighlight(null)} />
+              </Suspense>
+            )}
+            {screen.tab === 'history' && <History onShowOnMap={showOnMap} />}
+            {screen.tab === 'stats' && <StatsAndAwards />}
             {screen.tab === 'settings' && <Settings />}
           </main>
           <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
-            <div className="mx-auto grid max-w-md grid-cols-5">
+            <div className="mx-auto grid max-w-md grid-cols-6">
               {TABS.map((t) => {
                 const active = screen.tab === t.id
                 return (
                   <button
                     type="button"
                     key={t.id}
-                    onClick={() => setScreen({ name: 'tab', tab: t.id })}
+                    onClick={() => {
+                      // Leaving the map clears a highlight from History, so the map opens plain next time.
+                      if (t.id !== 'map') setHighlight(null)
+                      setScreen({ name: 'tab', tab: t.id })
+                    }}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${
+                    className={`flex flex-col items-center gap-0.5 py-2 text-[10.5px] font-semibold ${
                       active ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >

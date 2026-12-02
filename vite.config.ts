@@ -11,6 +11,8 @@ export default defineConfig({
   build: {
     // Keep every flag as its own file so the service worker can cache it.
     assetsInlineLimit: 0,
+    // The lazily loaded map chunk carries the world geometry (~260 kB gzipped).
+    chunkSizeWarningLimit: 1000,
   },
   plugins: [
     react(),
